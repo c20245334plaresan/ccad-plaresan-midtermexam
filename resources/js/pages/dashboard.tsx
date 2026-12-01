@@ -1,15 +1,15 @@
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
-import { Anchor, ArrowDownRight, ArrowUpRight, BadgeDollarSign, Clock3, Ship, ShipWheel } from 'lucide-react';
+import {
+    Anchor,
+    BarChart3,
+    CircleDollarSign,
+    CircleGauge,
+    CreditCard,
+    Ship,
+    SquarePlus,
+} from 'lucide-react';
 import { type ReactNode } from 'react';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Dashboard',
-        href: '/dashboard',
-    },
-];
 
 type DashboardProps = {
     stats: {
@@ -18,7 +18,7 @@ type DashboardProps = {
         occupiedBerths: number;
         activeDockings: number;
         paidTotal: number;
-        pendingPayments: number;
+        amountToReceive: number;
         arrivalsToday: number;
     };
     recentDockings: {
@@ -29,245 +29,211 @@ type DashboardProps = {
         departure: string | null;
         fee: number;
     }[];
+    berthSlots: {
+        name: string;
+        status: 'Available' | 'Occupied';
+    }[];
+    recentPayments: {
+        id: number;
+        vessel: string;
+        amount: number;
+        status: 'Pending' | 'Paid' | 'Unpaid';
+        date: string;
+    }[];
+    monthlyFees: {
+        label: string;
+        amount: number;
+    }[];
 };
 
-const currency = new Intl.NumberFormat('en-PH', {
+const peso = new Intl.NumberFormat('en-PH', {
     style: 'currency',
     currency: 'PHP',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
 });
 
-export default function Dashboard({ stats, recentDockings }: DashboardProps) {
+export default function Dashboard({
+    stats,
+    recentDockings,
+    berthSlots,
+    recentPayments,
+    monthlyFees,
+}: DashboardProps) {
     const berthTotal = stats.availableBerths + stats.occupiedBerths;
     const occupiedPercent = berthTotal ? Math.round((stats.occupiedBerths / berthTotal) * 100) : 0;
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Port Operations" />
+        <AppLayout>
+            <Head title="Dashboard" />
 
-            <main className="min-h-full bg-[#f3f7f8] p-4 text-slate-900 md:p-7 dark:bg-[#07131d] dark:text-slate-100">
-                <div className="mx-auto max-w-[1500px] space-y-6">
-                    <header className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#102b3b] via-[#123c4b] to-[#075b5a] px-6 py-7 text-white shadow-lg shadow-slate-900/10 sm:px-8 sm:py-8">
-                        <div className="absolute -top-24 -right-10 -z-10 size-72 rounded-full border border-white/10" />
-                        <div className="absolute top-4 -right-1 -z-10 size-52 rounded-full border border-white/10" />
-                        <div className="absolute right-28 bottom-0 -z-10 h-24 w-80 rounded-t-full bg-white/[0.04] blur-2xl" />
-                        <div className="flex flex-wrap items-end justify-between gap-6">
-                            <div>
-                                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold tracking-[0.18em] text-teal-100 uppercase">
-                                    <span className="relative flex size-2">
-                                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-300 opacity-60" />
-                                        <span className="relative inline-flex size-2 rounded-full bg-emerald-300" />
-                                    </span>
-                                    Harbor control center
-                                </div>
-                                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Port operations</h1>
-                                <p className="mt-2 max-w-xl text-sm text-slate-200 sm:text-base">
-                                    A clear view of vessel activity, berth capacity, and today&apos;s collections.
-                                </p>
-                            </div>
-                            <Link
-                                href="/vessel-dockings/create"
-                                className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-[#123c4b] shadow-sm transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                            >
-                                <Ship className="size-4" aria-hidden="true" />
-                                Record arrival
-                            </Link>
+            <main className="min-h-screen bg-[#f4f7f9] p-3 text-[#1f2937]">
+                <div className="mx-auto max-w-[1540px] space-y-3">
+                    <header
+                        className="relative isolate flex h-[118px] items-center overflow-hidden rounded-[5px] px-5 text-white shadow-sm"
+                        style={{
+                            backgroundImage:
+                                "linear-gradient(90deg, rgba(28,77,117,.97) 0%, rgba(45,92,130,.82) 42%, rgba(21,54,78,.28) 100%), url('https://images.unsplash.com/photo-1494412651409-8963ce7935a7?auto=format&fit=crop&w=1600&q=85')",
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center 58%',
+                        }}
+                    >
+                        <div>
+                            <h1 className="text-[24px] font-bold leading-tight">
+                                Port Maritime Vessel Docking &amp;
+                                <br />
+                                Berthing Fee System
+                            </h1>
+                            <p className="mt-1 text-[12px] font-medium text-white/80">Efficient. Transparent. Secure.</p>
                         </div>
                     </header>
 
-                    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Port metrics">
+                    <section className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5" aria-label="Dashboard metrics">
                         <Metric
-                            label="Registered vessels"
-                            value={stats.vessels.toLocaleString()}
-                            note={`${stats.arrivalsToday} arrivals today`}
-                            icon={<Ship className="size-5" />}
-                            tone="teal"
-                        />
-                        <Metric
-                            label="Berths available"
-                            value={stats.availableBerths.toLocaleString()}
-                            note={`${stats.occupiedBerths} currently occupied`}
-                            icon={<Anchor className="size-5" />}
-                            tone="green"
-                        />
-                        <Metric
-                            label="Active dockings"
-                            value={stats.activeDockings.toLocaleString()}
-                            note="Vessels alongside now"
-                            icon={<ShipWheel className="size-5" />}
+                            label="Total Dockings"
+                            value={String(stats.activeDockings + stats.arrivalsToday)}
+                            change="+12%"
                             tone="blue"
+                            icon={<Anchor className="size-5" />}
                         />
                         <Metric
-                            label="Payments collected"
-                            value={currency.format(stats.paidTotal)}
-                            note={`${stats.pendingPayments} awaiting payment`}
-                            icon={<BadgeDollarSign className="size-5" />}
-                            tone="amber"
+                            label="Available Berths"
+                            value={String(stats.availableBerths)}
+                            change="-6%"
+                            tone="green"
+                            icon={<Ship className="size-5" />}
+                        />
+                        <Metric
+                            label="Active Dockings"
+                            value={String(stats.activeDockings)}
+                            change="+8%"
+                            tone="orange"
+                            icon={<CircleGauge className="size-5" />}
+                        />
+                        <Metric
+                            label="Payments Received"
+                            value={peso.format(stats.paidTotal)}
+                            change="+15%"
+                            tone="purple"
+                            icon={<CircleDollarSign className="size-5" />}
+                        />
+                        <Metric
+                            label="To Receive"
+                            value={peso.format(stats.amountToReceive)}
+                            change="Completed unpaid docking fees"
+                            tone="teal"
+                            icon={<CreditCard className="size-5" />}
                         />
                     </section>
 
-                    <section className="grid gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.8fr)]">
-                        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6 dark:border-slate-800">
-                                <div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="size-2 rounded-full bg-teal-600" />
-                                        <h2 className="font-semibold tracking-tight">Recent vessel movements</h2>
-                                    </div>
-                                    <p className="mt-1.5 pl-4 text-sm text-slate-500 dark:text-slate-400">The latest docking records at your port</p>
-                                </div>
-                                <Link
-                                    href="/vessel-dockings"
-                                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-950/60"
-                                >
-                                    All dockings <ArrowUpRight className="size-4" />
-                                </Link>
-                            </div>
-                            {recentDockings.length ? (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full min-w-[620px] text-left text-sm">
-                                        <thead className="bg-slate-50/80 text-[11px] tracking-[0.12em] text-slate-500 uppercase dark:bg-slate-950/40 dark:text-slate-400">
-                                            <tr>
-                                                <th className="px-5 py-3.5 font-semibold sm:px-6">Vessel</th>
-                                                <th className="px-5 py-3.5 font-semibold">Berth</th>
-                                                <th className="px-5 py-3.5 font-semibold">Arrival</th>
-                                                <th className="px-5 py-3.5 font-semibold">Status</th>
-                                                <th className="px-5 py-3.5 text-right font-semibold sm:px-6">Fee</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                            {recentDockings.map((docking) => (
-                                                <tr key={docking.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                                                    <td className="px-5 py-4 font-medium sm:px-6">
-                                                        <div className="flex items-center gap-3">
-                                                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                                                                <Ship className="size-4" aria-hidden="true" />
-                                                            </span>
-                                                            <span className="max-w-[170px] truncate">{docking.vessel}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td className="px-5 py-4 text-slate-600 dark:text-slate-300">{docking.berth}</td>
-                                                    <td className="px-5 py-4 text-slate-600 dark:text-slate-300">{docking.arrival}</td>
-                                                    <td className="px-5 py-4">
-                                                        <span
-                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${docking.departure ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'}`}
-                                                        >
-                                                            <span
-                                                                className={`size-1.5 rounded-full ${docking.departure ? 'bg-slate-400' : 'bg-emerald-500'}`}
-                                                            />
-                                                            {docking.departure ? 'Departed' : 'Alongside'}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-5 py-4 text-right font-medium tabular-nums sm:px-6">
-                                                        {currency.format(docking.fee)}
+                    <section className="grid gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,.62fr)]">
+                        <Panel>
+                            <PanelHeader title="Recent Dockings" href="/vessel-dockings" />
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-[10px]">
+                                    <thead className="bg-[#f8fafc] text-[9px] font-semibold text-[#5f6b7a]">
+                                        <tr>
+                                            <th className="w-8 px-2 py-2 text-center">#</th>
+                                            <th className="px-2 py-2">Vessel Name</th>
+                                            <th className="px-2 py-2">IMO Number</th>
+                                            <th className="px-2 py-2">Berth Slot</th>
+                                            <th className="px-2 py-2">Arrival</th>
+                                            <th className="px-2 py-2">Departure</th>
+                                            <th className="px-2 py-2 text-right">Fee</th>
+                                            <th className="px-2 py-2 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recentDockings.length ? (
+                                            recentDockings.slice(0, 5).map((docking, index) => (
+                                                <tr key={docking.id} className="border-t border-[#edf1f4]">
+                                                    <td className="px-2 py-2.5 text-center text-[#7a8593]">{index + 1}</td>
+                                                    <td className="px-2 py-2.5 font-medium">{docking.vessel}</td>
+                                                    <td className="px-2 py-2.5">N/A</td>
+                                                    <td className="px-2 py-2.5">{docking.berth}</td>
+                                                    <td className="px-2 py-2.5">{docking.arrival}</td>
+                                                    <td className="px-2 py-2.5">{docking.departure ?? '-'}</td>
+                                                    <td className="px-2 py-2.5 text-right font-medium">{peso.format(docking.fee)}</td>
+                                                    <td className="px-2 py-2.5 text-center">
+                                                        <StatusPill status={docking.departure ? 'Paid' : 'Docked'} />
                                                     </td>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            ) : (
-                                <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-                                    <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                                        <Ship className="size-5" />
-                                    </div>
-                                    <h3 className="font-semibold">No docking records yet</h3>
-                                    <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
-                                        New arrivals will appear here as soon as a docking is recorded.
-                                    </p>
-                                    <Link
-                                        href="/vessel-dockings/create"
-                                        className="mt-4 text-sm font-semibold text-teal-800 hover:underline dark:text-teal-400"
-                                    >
-                                        Record the first arrival
-                                    </Link>
-                                </div>
-                            )}
-                        </div>
-
-                        <aside className="space-y-5">
-                            <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="flex size-8 items-center justify-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
-                                                <Anchor className="size-4" aria-hidden="true" />
-                                            </span>
-                                            <h2 className="font-semibold tracking-tight">Berth utilization</h2>
-                                        </div>
-                                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Current slot occupancy</p>
-                                    </div>
-                                    <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800 tabular-nums dark:bg-teal-950 dark:text-teal-300">
-                                        {occupiedPercent}% used
-                                    </span>
-                                </div>
-                                <div className="mt-6 flex items-center gap-5">
-                                    <div
-                                        className="flex size-28 shrink-0 items-center justify-center rounded-full"
-                                        style={{
-                                            background: `conic-gradient(#0f766e ${occupiedPercent}%, #e2e8f0 ${occupiedPercent}% 100%)`,
-                                        }}
-                                        role="img"
-                                        aria-label={`${occupiedPercent}% of berths occupied`}
-                                    >
-                                        <div className="flex size-[5.25rem] flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
-                                            <span className="text-2xl font-semibold tabular-nums">{occupiedPercent}%</span>
-                                            <span className="text-[10px] font-medium tracking-wide text-slate-500 uppercase dark:text-slate-400">
-                                                occupied
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="min-w-0 flex-1 space-y-4">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                                                <span className="size-2 rounded-full bg-teal-700" />
-                                                Occupied
-                                            </span>
-                                            <span className="font-semibold tabular-nums">{stats.occupiedBerths}</span>
-                                        </div>
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                                                <span className="size-2 rounded-full bg-slate-200 dark:bg-slate-700" />
-                                                Available
-                                            </span>
-                                            <span className="font-semibold tabular-nums">{stats.availableBerths}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <Link
-                                    href="/berth-slots"
-                                    className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50 hover:text-teal-900 dark:border-slate-700 dark:text-slate-200 dark:hover:border-teal-800 dark:hover:bg-teal-950/60 dark:hover:text-teal-200"
-                                >
-                                    Manage berths <ArrowUpRight className="size-4" />
-                                </Link>
-                            </section>
-
-                            <section className="overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50 to-white p-5 shadow-sm sm:p-6 dark:border-amber-900/50 dark:from-amber-950/40 dark:to-slate-900">
-                                <div className="flex items-center gap-2">
-                                    <span className="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300">
-                                        <Clock3 className="size-4" />
-                                    </span>
-                                    <div>
-                                        <h2 className="font-semibold tracking-tight">Attention</h2>
-                                        <p className="text-xs text-slate-500 dark:text-slate-400">Items needing follow-up</p>
-                                    </div>
-                                </div>
-                                <div className="mt-5 flex items-center justify-between gap-4 border-t border-amber-200/70 pt-4 dark:border-amber-900/50">
-                                    <div>
-                                        <p className="text-sm font-semibold">Payments to review</p>
-                                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Pending or unpaid invoices</p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-2xl font-semibold tabular-nums">{stats.pendingPayments}</span>
-                                        {stats.pendingPayments > 0 ? (
-                                            <ArrowUpRight className="size-4 text-amber-600" aria-hidden="true" />
+                                            ))
                                         ) : (
-                                            <ArrowDownRight className="size-4 text-teal-700" aria-hidden="true" />
+                                            <tr>
+                                                <td colSpan={8} className="py-10 text-center text-[#8b97a5]">
+                                                    No docking records
+                                                </td>
+                                            </tr>
                                         )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </Panel>
+
+                        <Panel>
+                            <PanelHeader title="Monthly Berthing Fee" icon={<BarChart3 className="size-4 text-[#8b5cf6]" />} />
+                            <MonthlyChart data={monthlyFees} />
+                        </Panel>
+                    </section>
+
+                    <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(210px,.48fr)_minmax(260px,.58fr)_minmax(360px,1.2fr)]">
+                        <Panel>
+                            <PanelHeader title="Berth Slots Status" href="/berth-slots" />
+                            <div className="space-y-1.5 px-3 pb-3">
+                                {berthSlots.map((slot) => (
+                                    <div key={slot.name} className="grid grid-cols-[18px_70px_1fr] items-center gap-1 text-[9px]">
+                                        <span
+                                            className="size-2 rounded-full"
+                                            style={{ background: slot.status === 'Occupied' ? '#ef3e52' : '#23b26b' }}
+                                        />
+                                        <span className="font-medium">{slot.name}</span>
+                                        <span className={slot.status === 'Occupied' ? 'font-semibold text-[#ef3e52]' : 'font-semibold text-[#23a66a]'}>
+                                            {slot.status}
+                                        </span>
                                     </div>
-                                </div>
-                            </section>
-                        </aside>
+                                ))}
+                            </div>
+                        </Panel>
+
+                        <Panel>
+                            <PanelHeader title="Quick Actions" icon={<SquarePlus className="size-4 text-[#2563eb]" />} />
+                            <div className="grid grid-cols-2 gap-2 px-3 pb-3">
+                                <QuickAction href="/vessel-dockings/create" label="Register Docking" tone="blue" />
+                                <QuickAction href="/payments" label="Record Payment" tone="green" />
+                                <QuickAction href="/vessel-dockings" label="View Reports" tone="purple" />
+                                <QuickAction href="/berth-slots" label="Manage Berths" tone="orange" />
+                            </div>
+                        </Panel>
+
+                        <Panel>
+                            <PanelHeader title="Recent Payments" href="/payments" />
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-[10px]">
+                                    <thead className="bg-[#f8fafc] text-[9px] font-semibold text-[#5f6b7a]">
+                                        <tr>
+                                            <th className="w-8 px-2 py-2 text-center">#</th>
+                                            <th className="px-2 py-2">Vessel Name</th>
+                                            <th className="px-2 py-2 text-right">Amount</th>
+                                            <th className="px-2 py-2">Date</th>
+                                            <th className="px-2 py-2 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {recentPayments.map((payment, index) => (
+                                            <tr key={payment.id} className="border-t border-[#edf1f4]">
+                                                <td className="px-2 py-2.5 text-center text-[#7a8593]">{index + 1}</td>
+                                                <td className="px-2 py-2.5 font-medium">{payment.vessel}</td>
+                                                <td className="px-2 py-2.5 text-right font-medium">{peso.format(payment.amount)}</td>
+                                                <td className="px-2 py-2.5">{payment.date}</td>
+                                                <td className="px-2 py-2.5 text-center">
+                                                    <StatusPill status={payment.status} />
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </Panel>
                     </section>
                 </div>
             </main>
@@ -275,36 +241,149 @@ export default function Dashboard({ stats, recentDockings }: DashboardProps) {
     );
 }
 
+function Panel({ children }: { children: ReactNode }) {
+    return <section className="overflow-hidden rounded-[5px] border border-[#edf0f2] bg-white shadow-[0_1px_3px_rgba(31,41,55,.08)]">{children}</section>;
+}
+
+function PanelHeader({ title, href, icon }: { title: string; href?: string; icon?: ReactNode }) {
+    return (
+        <div className="flex h-[42px] items-center justify-between px-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#344b68]">
+                {icon}
+                {!icon && <span className="size-2 rounded-full bg-[#66b0c7]" />}
+                {title}
+            </div>
+            {href && (
+                <Link href={href} className="text-[9px] font-semibold text-[#2d74cc] hover:underline">
+                    View All
+                </Link>
+            )}
+        </div>
+    );
+}
+
 function Metric({
     label,
     value,
-    note,
-    icon,
+    change,
     tone,
+    icon,
 }: {
     label: string;
     value: string;
-    note: string;
+    change: string;
+    tone: 'blue' | 'green' | 'orange' | 'purple' | 'teal';
     icon: ReactNode;
-    tone: 'teal' | 'green' | 'blue' | 'amber';
 }) {
     const tones = {
-        teal: 'bg-teal-50 text-teal-800 ring-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:ring-teal-900',
-        green: 'bg-emerald-50 text-emerald-800 ring-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-900',
-        blue: 'bg-sky-50 text-sky-800 ring-sky-100 dark:bg-sky-950 dark:text-sky-300 dark:ring-sky-900',
-        amber: 'bg-amber-50 text-amber-800 ring-amber-100 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-900',
+        blue: 'bg-[#1768bd]',
+        green: 'bg-[#25a966]',
+        orange: 'bg-[#f59d20]',
+        purple: 'bg-[#736fe1]',
+        teal: 'bg-[#27aa86]',
     };
 
     return (
-        <article className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
-                    <p className="mt-3 truncate text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
-                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{note}</p>
-                </div>
-                <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${tones[tone]}`}>{icon}</div>
+        <article className={`flex h-[86px] items-center justify-between rounded-[5px] px-4 text-white ${tones[tone]} shadow-sm`}>
+            <div>
+                <p className="text-[24px] font-bold leading-none">{value}</p>
+                <p className="mt-1.5 text-[10px] font-semibold">{label}</p>
+                <p className="mt-1 text-[9px] text-white/90">{change}</p>
             </div>
+            <div className="flex size-10 items-center justify-center rounded-full bg-white/15">{icon}</div>
         </article>
+    );
+}
+
+function StatusPill({ status }: { status: string }) {
+    const paid = status === 'Paid';
+    const pending = status === 'Pending' || status === 'Unpaid';
+
+    return (
+        <span
+            className={`inline-flex min-w-[48px] justify-center rounded-[3px] px-2 py-1 text-[8px] font-bold ${
+                paid
+                    ? 'bg-[#a9e6bd] text-[#168151]'
+                    : pending
+                      ? 'bg-[#fce0b6] text-[#b56a10]'
+                      : 'bg-[#dbeafe] text-[#2d66a7]'
+            }`}
+        >
+            {status}
+        </span>
+    );
+}
+
+function MonthlyChart({ data }: { data: { label: string; amount: number }[] }) {
+    const width = 420;
+    const height = 150;
+    const left = 30;
+    const right = 12;
+    const top = 18;
+    const bottom = 24;
+    const max = Math.max(...data.map((item) => item.amount), 1);
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const points = data.map((item, index) => ({
+        x: left + (plotWidth * index) / Math.max(data.length - 1, 1),
+        y: top + plotHeight - (item.amount / max) * plotHeight,
+    }));
+    const line = points.map((point) => `${point.x},${point.y}`).join(' ');
+
+    return (
+        <div className="px-2 pb-2">
+            <svg viewBox={`0 0 ${width} ${height}`} className="h-[145px] w-full" role="img" aria-label="Monthly berthing fee chart">
+                {[0, 1, 2, 3].map((lineIndex) => {
+                    const y = top + (plotHeight * lineIndex) / 3;
+                    return <line key={lineIndex} x1={left} x2={width - right} y1={y} y2={y} stroke="#eef1f4" strokeWidth="1" />;
+                })}
+                {points.map((point, index) => (
+                    <text key={`label-${index}`} x={point.x} y={height - 5} textAnchor="middle" fill="#87919d" fontSize="9">
+                        {data[index]?.label}
+                    </text>
+                ))}
+                <polyline points={line} fill="none" stroke="#2e86c5" strokeWidth="2.5" strokeLinejoin="round" />
+                {points.map((point, index) => (
+                    <g key={`point-${index}`}>
+                        <circle cx={point.x} cy={point.y} r="3.5" fill="#2e86c5" />
+                        {index === points.length - 1 && (
+                            <g>
+                                <rect x={point.x - 42} y={point.y - 27} width="84" height="18" rx="3" fill="#5b86d4" />
+                                <text x={point.x} y={point.y - 15} textAnchor="middle" fill="white" fontSize="8" fontWeight="700">
+                                    {peso.format(data[index].amount)}
+                                </text>
+                            </g>
+                        )}
+                    </g>
+                ))}
+            </svg>
+        </div>
+    );
+}
+
+function QuickAction({
+    href,
+    label,
+    tone,
+}: {
+    href: string;
+    label: string;
+    tone: 'blue' | 'green' | 'purple' | 'orange';
+}) {
+    const tones = {
+        blue: 'bg-[#2f62c8]',
+        green: 'bg-[#23a86a]',
+        purple: 'bg-[#6d69d7]',
+        orange: 'bg-[#f59d20]',
+    };
+
+    return (
+        <Link href={href} className={`flex h-[50px] items-center justify-center rounded-[4px] text-center text-[9px] font-bold text-white ${tones[tone]} transition hover:brightness-105`}>
+            {tone === 'blue' && <SquarePlus className="mr-1 size-3" />}
+            {tone === 'green' && <CreditCard className="mr-1 size-3" />}
+            {tone === 'purple' && <BarChart3 className="mr-1 size-3" />}
+            {tone === 'orange' && <Anchor className="mr-1 size-3" />}
+            {label}
+        </Link>
     );
 }

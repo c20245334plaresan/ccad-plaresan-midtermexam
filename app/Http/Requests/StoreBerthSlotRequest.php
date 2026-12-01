@@ -14,10 +14,9 @@ class StoreBerthSlotRequest extends FormRequest
             'berth_slot' => [
                 'required',
                 'string',
-                'max:100',
-                'unique:berth_slots,berth_slot'
+                'max:50',
+                'unique:berth_slots,berth_slot',
             ],
-
         ];
     }
 
@@ -33,7 +32,7 @@ class StoreBerthSlotRequest extends FormRequest
         return [
             'berth_slot.required' => 'Berth slot is required.',
             'berth_slot.unique' => 'This berth slot already exists.',
-            'berth_slot.max' => 'Berth slot cannot exceed 1000 characters.',
+            'berth_slot.max' => 'Berth slot cannot exceed 50 characters.',
         ];
     }
 }

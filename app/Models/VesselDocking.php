@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class VesselDocking extends Model
 {
@@ -23,22 +25,22 @@ class VesselDocking extends Model
         'total_berth_fee' => 'decimal:2',
     ];
 
-    public function vessel()
+    public function vessel(): BelongsTo
     {
         return $this->belongsTo(Vessel::class);
     }
 
-    public function berthSlot()
+    public function berthSlot(): BelongsTo
     {
         return $this->belongsTo(BerthSlot::class);
     }
 
-    public function berthRate()
+    public function berthRate(): BelongsTo
     {
         return $this->belongsTo(BerthRate::class);
     }
 
-    public function payment()
+    public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
     }

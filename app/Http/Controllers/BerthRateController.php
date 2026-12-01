@@ -14,7 +14,10 @@ class BerthRateController extends Controller
     public function create(): Response
     {
         return Inertia::render('berth-rates/create', [
-            'berthRates' => BerthRate::orderBy('hourly_berth_rate')->get(),
+            'berthRates' => BerthRate::query()
+                ->select(['id', 'hourly_berth_rate'])
+                ->orderBy('hourly_berth_rate')
+                ->get(),
         ]);
     }
 

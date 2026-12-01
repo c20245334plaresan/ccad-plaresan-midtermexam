@@ -1,0 +1,22 @@
+
+   Psy\Exception\ParseErrorException 
+
+  PHP Parse error: Syntax error, unexpected ',' on line 1
+
+  at vendor\psy\psysh\src\Exception\ParseErrorException.php:44
+     40▕      * @param \PhpParser\Error $e
+     41▕      */
+     42▕     public static function fromParseError(\PhpParser\Error $e): self
+     43▕     {
+  ➜  44▕         return new self($e->getRawMessage(), $e->getAttributes());
+     45▕     }
+     46▕ }
+     47▕
+
+  1   vendor\psy\psysh\src\CodeCleaner.php:657
+      Psy\Exception\ParseErrorException::fromParseError(Object(PhpParser\Error))
+
+  2   vendor\psy\psysh\src\CodeCleaner.php:273
+      Psy\CodeCleaner::parse("<?php dump(DB::table('vessel_dockings')-,'vessels.id','=','vessel_dockings.vessel_id')-,'berth_rates.id','=','vessel_dockings.berth_rate_id')-,'payments.vessel_docking_id','=','vessel_dockings.id')-,'vessels.vessel_name','vessels.vessel_gt','berth_rates.hourly_berth_rate','vessel_dockings.arrival_time','vessel_dockings.departure_time','vessel_dockings.total_hours','vessel_dockings.total_berth_fee','payments.amount_paid','payments.payment_status')-;
+")
+

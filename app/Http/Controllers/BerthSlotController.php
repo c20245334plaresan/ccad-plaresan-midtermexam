@@ -22,7 +22,8 @@ class BerthSlotController extends Controller
     // DISPLAY BERTH SLOTS
     public function index(): Response
     {
-        $berthSlots = BerthSlot::with('vesselDockings')
+        $berthSlots = BerthSlot::query()
+            ->select(['id', 'berth_slot', 'status'])
             ->withCount('vesselDockings')
             ->latest()
             ->paginate(10)

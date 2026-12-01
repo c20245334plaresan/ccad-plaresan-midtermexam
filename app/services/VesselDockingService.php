@@ -103,6 +103,7 @@ class VesselDockingService
     {
         return DB::transaction(function () use ($docking, $data) {
             $docking = VesselDocking::whereKey($docking->id)
+                ->with(['vessel:id,vessel_name,vessel_imo_number,vessel_gt', 'berthRate:id,hourly_berth_rate'])
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -122,9 +123,11 @@ class VesselDockingService
             }
 
             $totalHours = round($arrival->diffInMinutes($departure) / 60, 2);
-            $vessel = Vessel::findOrFail($docking->vessel_id);
-            $rate = BerthRate::findOrFail($docking->berth_rate_id);
-            $totalFee = $this->calculateTotalFee($totalHours, $rate, $vessel);
+            $totalFee = $this->calculateTotalFee(
+                $totalHours,
+                $docking->berthRate,
+                $docking->vessel
+            );
 
             $slot = BerthSlot::whereKey($docking->berth_slot_id)
                 ->lockForUpdate()

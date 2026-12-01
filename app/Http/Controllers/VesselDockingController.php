@@ -22,17 +22,25 @@ class VesselDockingController extends Controller
         $this->vesselDockingService = $vesselDockingService;
     }
 
-    /**
-     * Display all vessel docking records.
-     */
     public function index(): Response
     {
-        $dockings = VesselDocking::with([
-            'vessel',
-            'berthSlot',
-            'berthRate',
-            'payment'
-        ])
+        $dockings = VesselDocking::query()
+            ->select([
+                'id',
+                'vessel_id',
+                'berth_slot_id',
+                'berth_rate_id',
+                'arrival_time',
+                'departure_time',
+                'total_hours',
+                'total_berth_fee',
+            ])
+            ->with([
+                'vessel:id,vessel_name,vessel_imo_number,vessel_gt',
+                'berthSlot:id,berth_slot',
+                'berthRate:id,hourly_berth_rate',
+                'payment:id,vessel_docking_id,payment_status',
+            ])
             ->latest('arrival_time')
             ->paginate(10)
             ->withQueryString();
@@ -53,16 +61,19 @@ class VesselDockingController extends Controller
         ]);
     }
 
-    /**
-     * Display the docking creation form.
-     */
+
     public function create(): Response
     {
-        $berthSlots = BerthSlot::where('status', 'Available')
+        $berthSlots = BerthSlot::query()
+            ->select(['id', 'berth_slot'])
+            ->where('status', 'Available')
             ->orderBy('berth_slot')
             ->get();
 
-        $berthRates = BerthRate::orderBy('id')->get();
+        $berthRates = BerthRate::query()
+            ->select(['id', 'hourly_berth_rate'])
+            ->orderBy('id')
+            ->get();
 
         return Inertia::render('vessel-dockings/create', [
             'berthSlots' => $berthSlots,
@@ -70,9 +81,7 @@ class VesselDockingController extends Controller
         ]);
     }
 
-    /**
-     * Store a new vessel docking record.
-     */
+
     public function store(
         StoreVesselDockingRequest $request
     ): RedirectResponse {
@@ -86,9 +95,7 @@ class VesselDockingController extends Controller
             ->with('success', 'Vessel docking created successfully.');
     }
 
-    /**
-     * Record vessel departure and calculate docking fee.
-     */
+
     public function update(
         UpdateVesselDockingRequest $request,
         int $vessel_docking

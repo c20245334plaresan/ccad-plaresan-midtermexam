@@ -100,6 +100,41 @@ class VesselDockingWorkflowTest extends TestCase
                 ->has('berthRates'));
     }
 
+    public function test_payments_page_lists_paginated_payment_details(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $slot = BerthSlot::create([
+            'berth_slot' => 'A-04',
+            'status' => 'Available',
+        ]);
+        $rate = BerthRate::create(['hourly_berth_rate' => 100]);
+        $docking = app(VesselDockingService::class)->create([
+            'vessel_imo_number' => '3456789',
+            'vessel_name' => 'Harbor Dawn',
+            'flag_country' => 'Philippines',
+            'vessel_gt' => 1500,
+            'berth_slot_id' => $slot->id,
+            'berth_rate_id' => $rate->id,
+            'arrival_time' => '2026-11-10 10:00:00',
+        ]);
+        $docking->payment()->update([
+            'payment_status' => 'Paid',
+            'amount_paid' => 125.50,
+            'paid_at' => '2026-11-10 12:00:00',
+        ]);
+
+        $this->get('/payments')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('payments/index')
+                ->where('payments.data.0.payment_status', 'Paid')
+                ->has('payments.data.0.created_at')
+                ->where('payments.data.0.vessel_docking.vessel.vessel_name', 'Harbor Dawn')
+                ->where('payments.data.0.vessel_docking.vessel.vessel_imo_number', '3456789')
+                ->where('payments.data.0.vessel_docking.departure_time', null));
+    }
+
     public function test_user_can_add_a_rate_from_the_docking_setup_flow(): void
     {
         $this->actingAs(User::factory()->create());
