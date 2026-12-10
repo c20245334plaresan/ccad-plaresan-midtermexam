@@ -12,7 +12,7 @@ const mainNavItems: NavItem[] = [
     },
     {
         title: 'Vessels',
-        url: '/vessel-dockings',
+        url: '/vessels',
         icon: Ship,
     },
     {
@@ -32,7 +32,7 @@ const mainNavItems: NavItem[] = [
     },
     {
         title: 'Reports',
-        url: '/dashboard',
+        url: '/reports',
         icon: BarChart3,
     },
     {

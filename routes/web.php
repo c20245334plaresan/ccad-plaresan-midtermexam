@@ -4,6 +4,8 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BerthSlotController;
 use App\Http\Controllers\BerthRateController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\VesselController;
 use App\Http\Controllers\VesselDockingController;
 
 use App\Models\BerthSlot;
@@ -15,6 +17,11 @@ use Inertia\Inertia;
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware('auth')->group(function () {
+    Route::get('vessels', [VesselController::class, 'index'])
+        ->name('vessels.index');
+    Route::get('reports', [ReportController::class, 'index'])
+        ->name('reports.index');
+
     Route::resource('berth-slots', BerthSlotController::class)
         ->only(['index', 'create', 'store', 'update']);
 
@@ -23,6 +30,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('payments', [PaymentController::class, 'index'])
         ->name('payments.index');
+    Route::get('payments/{vesselDocking}/create', [PaymentController::class, 'create'])
+        ->name('payments.create');
     Route::post('payments/{payment}/receive', [PaymentController::class, 'receive'])
         ->name('payments.receive');
 
@@ -46,6 +55,7 @@ Route::get('/dashboard', function () {
         ->get()
         ->map(fn (VesselDocking $docking) => [
             'id' => $docking->id,
+            'vesselId' => $docking->vessel_id,
             'vessel' => $docking->vessel->vessel_name,
             'berth' => $docking->berthSlot->berth_slot,
             'arrival' => $docking->arrival_time->format('M j, Y H:i'),
@@ -75,20 +85,12 @@ Route::get('/dashboard', function () {
         ->get()
         ->map(fn (Payment $payment) => [
             'id' => $payment->id,
+            'vesselId' => $payment->vesselDocking?->vessel_id,
             'vessel' => $payment->vesselDocking?->vessel?->vessel_name ?? 'Unknown vessel',
             'amount' => (float) $payment->amount_paid,
             'status' => $payment->payment_status,
             'date' => $payment->paid_at?->format('M j, Y') ?? $payment->created_at->format('M j, Y'),
         ]);
-
-    $firstMonth = now()->startOfMonth()->subMonths(3);
-    $dockingsInPeriod = VesselDocking::query()
-        ->select(['arrival_time', 'total_berth_fee'])
-        ->where('arrival_time', '>=', $firstMonth)
-        ->get();
-    $feesByMonth = $dockingsInPeriod
-        ->groupBy(fn (VesselDocking $docking) => $docking->arrival_time->format('Y-m'))
-        ->map(fn ($dockings) => (float) $dockings->sum('total_berth_fee'));
 
     $amountToReceive = Payment::query()
         ->join('vessel_dockings', 'vessel_dockings.id', '=', 'payments.vessel_docking_id')
@@ -100,28 +102,17 @@ Route::get('/dashboard', function () {
         )
         ->value('amount_to_receive');
 
-    $monthlyFees = collect(range(3, 0))->map(function (int $monthsAgo) use ($feesByMonth) {
-        $month = now()->subMonths($monthsAgo);
-
-        return [
-            'label' => $month->format('M'),
-            'amount' => $feesByMonth->get($month->format('Y-m'), 0.0),
-        ];
-    });
-
     return Inertia::render('dashboard', [
         'stats' => [
             'vessels' => Vessel::count(),
             'availableBerths' => BerthSlot::where('status', 'Available')->count(),
             'occupiedBerths' => BerthSlot::where('status', 'Occupied')->count(),
             'activeDockings' => VesselDocking::whereNull('departure_time')->count(),
-            'paidTotal' => (float) Payment::sum('amount_paid'),
             'amountToReceive' => (float) $amountToReceive,
             'arrivalsToday' => VesselDocking::whereDate('arrival_time', today())->count(),
         ],
         'recentDockings' => $recentDockings,
         'berthSlots' => $berthSlots,
         'recentPayments' => $recentPayments,
-        'monthlyFees' => $monthlyFees,
     ]);
 })->middleware('auth')->name('dashboard');

@@ -18,6 +18,9 @@ type Payment = {
             vessel_name: string;
             vessel_imo_number: string;
         };
+        berth_rate: {
+            hourly_berth_rate: string;
+        };
     };
 };
 
@@ -38,7 +41,13 @@ const money = new Intl.NumberFormat('en-PH', {
     currency: 'PHP',
 });
 
-export default function PaymentsIndex({ payments }: { payments: Paginator<Payment> }) {
+export default function PaymentsIndex({
+    payments,
+    success,
+}: {
+    payments: Paginator<Payment>;
+    success: string | null;
+}) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Payments" />
@@ -48,13 +57,20 @@ export default function PaymentsIndex({ payments }: { payments: Paginator<Paymen
                     <p className="mt-1 text-sm text-muted-foreground">Review docking fees and record full or partial payments received.</p>
                 </header>
 
+                {success && (
+                    <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        {success}
+                    </p>
+                )}
+
                 <section className="overflow-x-auto rounded-lg border bg-background">
-                    <table className="w-full min-w-[1100px] text-left text-sm">
+                    <table className="w-full min-w-[1200px] text-left text-sm">
                         <thead className="border-b bg-muted/50 text-xs uppercase text-muted-foreground">
                             <tr>
                                 <th className="px-4 py-3">Vessel</th>
                                 <th className="px-4 py-3">IMO number</th>
                                 <th className="px-4 py-3">Arrival</th>
+                                <th className="px-4 py-3 text-right">Hourly pay</th>
                                 <th className="px-4 py-3 text-right">Docking fee</th>
                                 <th className="px-4 py-3 text-right">Amount paid</th>
                                 <th className="px-4 py-3 text-right">Remaining</th>
@@ -111,7 +127,12 @@ function PaymentRow({ payment }: { payment: Payment }) {
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        post(`/payments/${payment.id}/receive`);
+        const receivedInCents = Math.round(Number(data.amount) * 100);
+        const remainingInCents = Math.max(0, Math.round((remaining ?? 0) * 100) - receivedInCents);
+
+        post(`/payments/${payment.id}/receive`, {
+            onSuccess: () => setData('amount', (remainingInCents / 100).toFixed(2)),
+        });
     };
 
     return (
@@ -119,6 +140,9 @@ function PaymentRow({ payment }: { payment: Payment }) {
             <td className="px-4 py-3 font-medium">{payment.vessel_docking.vessel.vessel_name}</td>
             <td className="px-4 py-3">IMO {payment.vessel_docking.vessel.vessel_imo_number}</td>
             <td className="px-4 py-3">{new Date(payment.vessel_docking.arrival_time).toLocaleString()}</td>
+            <td className="px-4 py-3 text-right tabular-nums">
+                {money.format(Number(payment.vessel_docking.berth_rate.hourly_berth_rate))} / hour
+            </td>
             <td className="px-4 py-3 text-right tabular-nums">
                 {fee === undefined ? '—' : money.format(fee)}
                 {!finalized && <span className="ml-1 text-xs text-muted-foreground">Est.</span>}

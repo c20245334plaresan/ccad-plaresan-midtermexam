@@ -10,12 +10,10 @@ class BerthSlotService
 {
     public function create(array $data): BerthSlot
     {
-        return DB::transaction(function () use ($data) {
-            return BerthSlot::create([
-                'berth_slot' => Str::upper(trim($data['berth_slot'])),
-                'status' => 'Available',
-            ]);
-        });
+        return BerthSlot::create([
+            'berth_slot' => Str::upper(trim($data['berth_slot'])),
+            'status' => 'Available',
+        ]);
     }
 
     public function update(BerthSlot $berthSlot, array $data): BerthSlot
@@ -29,7 +27,7 @@ class BerthSlotService
                 'berth_slot' => Str::upper(trim($data['berth_slot'])),
             ]);
 
-            return $slot->refresh();
+            return $slot;
         });
     }
 }

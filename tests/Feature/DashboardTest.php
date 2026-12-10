@@ -120,4 +120,30 @@ class DashboardTest extends TestCase
                 ->where('berthSlots.0.name', 'A-01')
                 ->where('berthSlots.9.name', 'A-10'));
     }
+
+    public function test_dashboard_vessel_names_include_links_to_their_dockings(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $slot = BerthSlot::create([
+            'berth_slot' => 'A-13',
+            'status' => 'Available',
+        ]);
+        $rate = BerthRate::create(['hourly_berth_rate' => 100]);
+        $docking = app(VesselDockingService::class)->create([
+            'vessel_imo_number' => '4567890',
+            'vessel_name' => 'Harbor Guide',
+            'flag_country' => 'Philippines',
+            'vessel_gt' => 1000,
+            'berth_slot_id' => $slot->id,
+            'berth_rate_id' => $rate->id,
+            'arrival_time' => '2026-11-10 10:00:00',
+        ]);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recentDockings.0.vesselId', $docking->vessel_id)
+                ->where('recentPayments.0.vesselId', $docking->vessel_id));
+    }
+
 }

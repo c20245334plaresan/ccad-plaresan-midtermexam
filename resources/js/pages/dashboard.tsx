@@ -3,7 +3,6 @@ import { Head, Link } from '@inertiajs/react';
 import {
     Anchor,
     BarChart3,
-    CircleDollarSign,
     CircleGauge,
     CreditCard,
     Ship,
@@ -17,12 +16,12 @@ type DashboardProps = {
         availableBerths: number;
         occupiedBerths: number;
         activeDockings: number;
-        paidTotal: number;
         amountToReceive: number;
         arrivalsToday: number;
     };
     recentDockings: {
         id: number;
+        vesselId: number;
         vessel: string;
         berth: string;
         arrival: string;
@@ -35,14 +34,11 @@ type DashboardProps = {
     }[];
     recentPayments: {
         id: number;
+        vesselId: number | null;
         vessel: string;
         amount: number;
         status: 'Pending' | 'Paid' | 'Unpaid';
         date: string;
-    }[];
-    monthlyFees: {
-        label: string;
-        amount: number;
     }[];
 };
 
@@ -57,7 +53,6 @@ export default function Dashboard({
     recentDockings,
     berthSlots,
     recentPayments,
-    monthlyFees,
 }: DashboardProps) {
     const berthTotal = stats.availableBerths + stats.occupiedBerths;
     const occupiedPercent = berthTotal ? Math.round((stats.occupiedBerths / berthTotal) * 100) : 0;
@@ -87,7 +82,7 @@ export default function Dashboard({
                         </div>
                     </header>
 
-                    <section className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-5" aria-label="Dashboard metrics">
+                    <section className="grid grid-cols-2 gap-2.5 md:grid-cols-4" aria-label="Dashboard metrics">
                         <Metric
                             label="Total Dockings"
                             value={String(stats.activeDockings + stats.arrivalsToday)}
@@ -108,13 +103,6 @@ export default function Dashboard({
                             change="+8%"
                             tone="orange"
                             icon={<CircleGauge className="size-5" />}
-                        />
-                        <Metric
-                            label="Payments Received"
-                            value={peso.format(stats.paidTotal)}
-                            change="+15%"
-                            tone="purple"
-                            icon={<CircleDollarSign className="size-5" />}
                         />
                         <Metric
                             label="To Receive"
@@ -147,7 +135,14 @@ export default function Dashboard({
                                             recentDockings.slice(0, 5).map((docking, index) => (
                                                 <tr key={docking.id} className="border-t border-[#edf1f4]">
                                                     <td className="px-2 py-2.5 text-center text-[#7a8593]">{index + 1}</td>
-                                                    <td className="px-2 py-2.5 font-medium">{docking.vessel}</td>
+                                                    <td className="px-2 py-2.5 font-medium">
+                                                        <Link
+                                                            href={`/vessel-dockings?vessel_id=${docking.vesselId}`}
+                                                            className="text-[#2d74cc] hover:underline"
+                                                        >
+                                                            {docking.vessel}
+                                                        </Link>
+                                                    </td>
                                                     <td className="px-2 py-2.5">N/A</td>
                                                     <td className="px-2 py-2.5">{docking.berth}</td>
                                                     <td className="px-2 py-2.5">{docking.arrival}</td>
@@ -170,10 +165,6 @@ export default function Dashboard({
                             </div>
                         </Panel>
 
-                        <Panel>
-                            <PanelHeader title="Monthly Berthing Fee" icon={<BarChart3 className="size-4 text-[#8b5cf6]" />} />
-                            <MonthlyChart data={monthlyFees} />
-                        </Panel>
                     </section>
 
                     <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(210px,.48fr)_minmax(260px,.58fr)_minmax(360px,1.2fr)]">
@@ -200,7 +191,7 @@ export default function Dashboard({
                             <div className="grid grid-cols-2 gap-2 px-3 pb-3">
                                 <QuickAction href="/vessel-dockings/create" label="Register Docking" tone="blue" />
                                 <QuickAction href="/payments" label="Record Payment" tone="green" />
-                                <QuickAction href="/vessel-dockings" label="View Reports" tone="purple" />
+                                <QuickAction href="/reports" label="View Reports" tone="purple" />
                                 <QuickAction href="/berth-slots" label="Manage Berths" tone="orange" />
                             </div>
                         </Panel>
@@ -222,7 +213,18 @@ export default function Dashboard({
                                         {recentPayments.map((payment, index) => (
                                             <tr key={payment.id} className="border-t border-[#edf1f4]">
                                                 <td className="px-2 py-2.5 text-center text-[#7a8593]">{index + 1}</td>
-                                                <td className="px-2 py-2.5 font-medium">{payment.vessel}</td>
+                                                <td className="px-2 py-2.5 font-medium">
+                                                    {payment.vesselId ? (
+                                                        <Link
+                                                            href={`/vessel-dockings?vessel_id=${payment.vesselId}`}
+                                                            className="text-[#2d74cc] hover:underline"
+                                                        >
+                                                            {payment.vessel}
+                                                        </Link>
+                                                    ) : (
+                                                        payment.vessel
+                                                    )}
+                                                </td>
                                                 <td className="px-2 py-2.5 text-right font-medium">{peso.format(payment.amount)}</td>
                                                 <td className="px-2 py-2.5">{payment.date}</td>
                                                 <td className="px-2 py-2.5 text-center">
@@ -311,53 +313,6 @@ function StatusPill({ status }: { status: string }) {
         >
             {status}
         </span>
-    );
-}
-
-function MonthlyChart({ data }: { data: { label: string; amount: number }[] }) {
-    const width = 420;
-    const height = 150;
-    const left = 30;
-    const right = 12;
-    const top = 18;
-    const bottom = 24;
-    const max = Math.max(...data.map((item) => item.amount), 1);
-    const plotWidth = width - left - right;
-    const plotHeight = height - top - bottom;
-    const points = data.map((item, index) => ({
-        x: left + (plotWidth * index) / Math.max(data.length - 1, 1),
-        y: top + plotHeight - (item.amount / max) * plotHeight,
-    }));
-    const line = points.map((point) => `${point.x},${point.y}`).join(' ');
-
-    return (
-        <div className="px-2 pb-2">
-            <svg viewBox={`0 0 ${width} ${height}`} className="h-[145px] w-full" role="img" aria-label="Monthly berthing fee chart">
-                {[0, 1, 2, 3].map((lineIndex) => {
-                    const y = top + (plotHeight * lineIndex) / 3;
-                    return <line key={lineIndex} x1={left} x2={width - right} y1={y} y2={y} stroke="#eef1f4" strokeWidth="1" />;
-                })}
-                {points.map((point, index) => (
-                    <text key={`label-${index}`} x={point.x} y={height - 5} textAnchor="middle" fill="#87919d" fontSize="9">
-                        {data[index]?.label}
-                    </text>
-                ))}
-                <polyline points={line} fill="none" stroke="#2e86c5" strokeWidth="2.5" strokeLinejoin="round" />
-                {points.map((point, index) => (
-                    <g key={`point-${index}`}>
-                        <circle cx={point.x} cy={point.y} r="3.5" fill="#2e86c5" />
-                        {index === points.length - 1 && (
-                            <g>
-                                <rect x={point.x - 42} y={point.y - 27} width="84" height="18" rx="3" fill="#5b86d4" />
-                                <text x={point.x} y={point.y - 15} textAnchor="middle" fill="white" fontSize="8" fontWeight="700">
-                                    {peso.format(data[index].amount)}
-                                </text>
-                            </g>
-                        )}
-                    </g>
-                ))}
-            </svg>
-        </div>
     );
 }
 

@@ -11,6 +11,10 @@ class BerthRate extends Model
         'hourly_berth_rate',
     ];
 
+    protected $casts = [
+        'hourly_berth_rate' => 'decimal:2',
+    ];
+
     public function vesselDockings(): HasMany
     {
         return $this->hasMany(VesselDocking::class);

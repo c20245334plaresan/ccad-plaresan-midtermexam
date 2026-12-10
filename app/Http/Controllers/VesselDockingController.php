@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\VesselDocking;
 use App\Models\BerthSlot;
 use App\Models\BerthRate;
+use App\Models\Vessel;
 use App\Services\VesselDockingService;
 use App\Http\Requests\StoreVesselDockingRequest;
 use App\Http\Requests\UpdateVesselDockingRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,9 +24,16 @@ class VesselDockingController extends Controller
         $this->vesselDockingService = $vesselDockingService;
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $dockings = VesselDocking::query()
+        $filters = $request->validate([
+            'vessel_id' => ['nullable', 'integer', 'exists:vessels,id'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $vesselId = $filters['vessel_id'] ?? null;
+
+        $query = VesselDocking::query()
             ->select([
                 'id',
                 'vessel_id',
@@ -40,7 +49,21 @@ class VesselDockingController extends Controller
                 'berthSlot:id,berth_slot',
                 'berthRate:id,hourly_berth_rate',
                 'payment:id,vessel_docking_id,payment_status',
-            ])
+            ]);
+
+        if ($vesselId !== null) {
+            $query->where('vessel_id', $vesselId);
+        }
+
+        if ($search !== '') {
+            $query->whereHas('vessel', function ($vesselQuery) use ($search) {
+                $vesselQuery
+                    ->where('vessel_name', 'like', "%{$search}%")
+                    ->orWhere('vessel_imo_number', 'like', "%{$search}%");
+            });
+        }
+
+        $dockings = $query
             ->latest('arrival_time')
             ->paginate(10)
             ->withQueryString();
@@ -58,6 +81,13 @@ class VesselDockingController extends Controller
 
         return Inertia::render('vessel-dockings/index', [
             'dockings' => $dockings,
+            'filters' => [
+                'search' => $search,
+                'vesselId' => $vesselId === null ? null : (int) $vesselId,
+            ],
+            'selectedVessel' => $vesselId === null
+                ? null
+                : Vessel::query()->findOrFail($vesselId, ['id', 'vessel_name']),
         ]);
     }
 

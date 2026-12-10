@@ -19,7 +19,7 @@ class VesselDockingService
      */
     public function estimate(VesselDocking $docking, Carbon $asOf): array
     {
-        $arrival = Carbon::parse($docking->arrival_time);
+        $arrival = $docking->arrival_time;
         $totalHours = round(
             max(0, $arrival->diffInMinutes($asOf, false)) / 60,
             2
@@ -113,7 +113,7 @@ class VesselDockingService
                 ]);
             }
 
-            $arrival = Carbon::parse($docking->arrival_time);
+            $arrival = $docking->arrival_time;
             $departure = Carbon::parse($data['departure_time']);
 
             if ($departure->lessThanOrEqualTo($arrival)) {

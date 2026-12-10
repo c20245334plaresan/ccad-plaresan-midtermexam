@@ -82,6 +82,79 @@ class VesselDockingWorkflowTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_docking_list_can_be_filtered_by_vessel_and_search_text(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $rate = BerthRate::create(['hourly_berth_rate' => 100]);
+        $dockings = [];
+
+        foreach ([
+            ['name' => 'Harbor Star', 'imo' => '1234567', 'slot' => 'A-11'],
+            ['name' => 'Coastal Light', 'imo' => '2345678', 'slot' => 'A-12'],
+        ] as $details) {
+            $slot = BerthSlot::create([
+                'berth_slot' => $details['slot'],
+                'status' => 'Available',
+            ]);
+
+            $dockings[] = app(VesselDockingService::class)->create([
+                'vessel_imo_number' => $details['imo'],
+                'vessel_name' => $details['name'],
+                'flag_country' => 'Philippines',
+                'vessel_gt' => 1000,
+                'berth_slot_id' => $slot->id,
+                'berth_rate_id' => $rate->id,
+                'arrival_time' => '2026-11-10 10:00:00',
+            ]);
+        }
+
+        $this->get("/vessel-dockings?vessel_id={$dockings[0]->vessel_id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dockings.data', 1)
+                ->where('dockings.data.0.vessel.vessel_name', 'Harbor Star')
+                ->where('selectedVessel.vessel_name', 'Harbor Star'));
+
+        $this->get('/vessel-dockings?search=2345678')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('dockings.data', 1)
+                ->where('dockings.data.0.vessel.vessel_name', 'Coastal Light'));
+    }
+
+    public function test_vessels_page_is_separate_and_lists_registered_vessels(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $slot = BerthSlot::create([
+            'berth_slot' => 'A-14',
+            'status' => 'Available',
+        ]);
+        $rate = BerthRate::create(['hourly_berth_rate' => 100]);
+        $docking = app(VesselDockingService::class)->create([
+            'vessel_imo_number' => '3456789',
+            'vessel_name' => 'Harbor Guide',
+            'flag_country' => 'Philippines',
+            'vessel_gt' => 1500,
+            'berth_slot_id' => $slot->id,
+            'berth_rate_id' => $rate->id,
+            'arrival_time' => '2026-11-10 10:00:00',
+        ]);
+
+        $this->get('/vessels')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('vessels/index')
+                ->has('vessels.data', 1)
+                ->where('vessels.data.0.vessel_name', 'Harbor Guide')
+                ->where('vessels.data.0.vessel_dockings_count', 1));
+
+        $this->get('/vessel-dockings')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('vessel-dockings/index')
+                ->where('dockings.data.0.id', $docking->id));
+    }
+
     public function test_docking_pages_render_through_inertia(): void
     {
         $this->actingAs(User::factory()->create());

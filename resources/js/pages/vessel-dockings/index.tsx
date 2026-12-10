@@ -24,6 +24,16 @@ type Paginator<T> = {
     links: { url: string | null; label: string; active: boolean }[];
 };
 
+type DockingFilters = {
+    search: string;
+    vesselId: number | null;
+};
+
+type SelectedVessel = {
+    id: number;
+    vessel_name: string;
+} | null;
+
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Dashboard', href: '/dashboard' },
     { title: 'Vessel dockings', href: '/vessel-dockings' },
@@ -31,7 +41,15 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
 
-export default function VesselDockingsIndex({ dockings }: { dockings: Paginator<Docking> }) {
+export default function VesselDockingsIndex({
+    dockings,
+    filters,
+    selectedVessel,
+}: {
+    dockings: Paginator<Docking>;
+    filters: DockingFilters;
+    selectedVessel: SelectedVessel;
+}) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Vessel dockings" />
@@ -39,14 +57,47 @@ export default function VesselDockingsIndex({ dockings }: { dockings: Paginator<
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-semibold">Vessel dockings</h1>
-                        <p className="text-muted-foreground mt-1 text-sm">Arrival, departure, fee, and payment records.</p>
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            {selectedVessel
+                                ? `Showing docking records for ${selectedVessel.vessel_name}.`
+                                : 'Arrival, departure, fee, and payment records.'}
+                        </p>
                     </div>
-                    <Link
-                        href="/vessel-dockings/create"
-                        className="rounded-md bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
-                    >
-                        Record arrival
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <form method="get" action="/vessel-dockings" className="flex gap-2">
+                            {filters.vesselId !== null && (
+                                <input type="hidden" name="vessel_id" value={filters.vesselId} />
+                            )}
+                            <input
+                                type="search"
+                                name="search"
+                                defaultValue={filters.search}
+                                placeholder="Search vessel name or IMO"
+                                aria-label="Search vessel name or IMO"
+                                className="bg-background rounded-md border px-3 py-2 text-sm"
+                            />
+                            <button
+                                type="submit"
+                                className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+                            >
+                                Search
+                            </button>
+                        </form>
+                        {(filters.search || selectedVessel) && (
+                            <Link
+                                href="/vessel-dockings"
+                                className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted"
+                            >
+                                Clear filters
+                            </Link>
+                        )}
+                        <Link
+                            href="/vessel-dockings/create"
+                            className="rounded-md bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-700"
+                        >
+                            Record arrival
+                        </Link>
+                    </div>
                 </header>
                 <section className="bg-background overflow-x-auto rounded-lg border">
                     <table className="w-full min-w-[900px] text-left text-sm">
@@ -125,7 +176,19 @@ function DockingRow({ docking }: { docking: Docking }) {
                 {money.format(Number(displayedFee))}
                 {!docking.departure_time && <span className="text-muted-foreground ml-1 text-xs">Est.</span>}
             </td>
-            <td className="px-4 py-3">{docking.payment?.payment_status ?? 'Pending'}</td>
+            <td className="px-4 py-3">
+                <div className="flex flex-col items-start gap-2">
+                    <span>{docking.payment?.payment_status ?? 'Pending'}</span>
+                    {docking.departure_time && docking.payment?.payment_status !== 'Paid' && (
+                        <Link
+                            href={`/payments/${docking.id}/create`}
+                            className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700"
+                        >
+                            Claim Payment
+                        </Link>
+                    )}
+                </div>
+            </td>
         </tr>
     );
 }

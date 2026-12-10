@@ -20,15 +20,23 @@ class PaymentTest extends TestCase
     public function test_user_can_receive_partial_payment_and_settle_the_balance(): void
     {
         $this->actingAs(User::factory()->create());
-        $payment = $this->createDepartedDocking()->payment;
+        $docking = $this->createDepartedDocking();
+        $payment = $docking->payment;
 
-        $this->post("/payments/{$payment->id}/receive", ['amount' => '25.25'])
-            ->assertRedirect();
+        $this->from("/payments/{$docking->id}/create")
+            ->post("/payments/{$payment->id}/receive", ['amount' => '25.25'])
+            ->assertRedirect("/payments/{$docking->id}/create");
 
         $payment->refresh();
         $this->assertSame(25.25, (float) $payment->amount_paid);
         $this->assertSame('Unpaid', $payment->payment_status);
         $this->assertNotNull($payment->paid_at);
+
+        $this->get('/payments')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('payments.data.0.amount_paid', '25.25')
+                ->where('success', 'Payment received successfully.'));
 
         $this->post("/payments/{$payment->id}/receive", ['amount' => '74.75'])
             ->assertRedirect();
@@ -59,6 +67,39 @@ class PaymentTest extends TestCase
             ->assertSessionHasErrors('amount');
 
         $this->assertSame(0.0, (float) $docking->payment->refresh()->amount_paid);
+    }
+
+    public function test_payments_page_can_be_opened_for_a_specific_docking(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $payment = $this->createDepartedDocking()->payment;
+
+        $this->get("/payments?docking_id={$payment->vessel_docking_id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('payments/index')
+                ->has('payments.data', 1)
+                ->where('payments.data.0.id', $payment->id));
+    }
+
+    public function test_claim_payment_page_shows_fee_paid_and_balance(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $docking = $this->createDepartedDocking();
+        $docking->payment()->update([
+            'amount_paid' => 25,
+            'payment_status' => 'Unpaid',
+        ]);
+
+        $this->get("/payments/{$docking->id}/create")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('payments/create')
+                ->where('vesselDocking.id', $docking->id)
+                ->where('vesselDocking.berth_rate.hourly_berth_rate', '100.00')
+                ->where('totalFee', 100)
+                ->where('totalPaid', 25)
+                ->where('balance', 75));
     }
 
     public function test_payments_page_shows_estimated_fee_for_active_dockings(): void
